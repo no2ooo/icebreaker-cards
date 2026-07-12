@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>飞盘局 · 每日一问</title>
+<style>
+  :root{
+    --bg:#fbfaf7;--ink:#1d1d1f;--sub:#6e6e73;--card:#fff;--line:#ececec;
+    --orange:#ff6b35;--orange-soft:#fff1ea;
+    --teal:#16a394;--teal-soft:#e7f7f5;
+    --blue:#3b7ddd;--blue-soft:#eaf1fc;
+    --gold:#e0a92e;--gold-soft:#fdf6e6;
+    --purple:#8b5cf6;--purple-soft:#f3edfd;
+    --shadow:0 3px 18px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+  header{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.86);
+    backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid var(--line);padding:14px 16px 12px;}
+  .title{font-size:20px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;}
+  .title .dot{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px var(--orange-soft);}
+  .subtitle{font-size:12px;color:var(--sub);margin-top:3px;}
+
+  main{padding:18px 16px 40px;max-width:560px;margin:0 auto;}
+  .seg{display:flex;gap:7px;margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .seg::-webkit-scrollbar{display:none;}
+  .seg button{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--sub);background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap;transition:.2s;}
+  .seg button.active{color:#fff;border-color:transparent;background:var(--orange);}
+
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);}
+  .tag{font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;display:inline-block;}
+  .q{font-size:19px;font-weight:700;line-height:1.5;margin:14px 0 4px;}
+  .hint{font-size:13px;color:var(--sub);line-height:1.6;margin-top:14px;
+    background:var(--orange-soft);border-radius:12px;padding:12px 14px;}
+
+  .out{margin-top:16px;background:#f6f6f4;border:1px solid var(--line);border-radius:14px;padding:16px;
+    font-size:14px;line-height:1.7;white-space:pre-wrap;min-height:90px;}
+  .actions{display:flex;gap:10px;margin-top:14px;}
+  .actions button{flex:1;font-size:14px;font-weight:700;border-radius:12px;padding:13px 0;cursor:pointer;border:none;transition:.15s;}
+  .actions button:active{transform:scale(.98);}
+  .b-copy{background:var(--orange);color:#fff;}
+  .b-new{background:var(--card);color:var(--ink);border:1px solid var(--line)!important;}
+  .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:10px 20px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:40;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  footer{text-align:center;font-size:11px;color:var(--sub);padding:0 16px 30px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><span class="dot"></span>飞盘局 · 每日一问</div>
+  <div class="subtitle">抽一题，自动生成发群文案，一键复制</div>
+</header>
+<main>
+  <div class="seg" id="seg">
+    <button class="active" data-cat="all">随机</button>
+    <button data-cat="daily">日常</button>
+    <button data-cat="fun">脑洞</button>
+    <button data-cat="memory">回忆</button>
+    <button data-cat="value">价值</button>
+    <button data-cat="future">未来</button>
+  </div>
+
+  <div class="stage">
+    <span class="tag" id="tag">日常</span>
+    <div class="q" id="q">题面</div>
+    <div class="hint" id="hint">发群小贴士会随分类自动出现</div>
+  </div>
+
+  <div class="out" id="out"></div>
+  <div class="actions">
+    <button class="b-new" id="bNew">🎲 换一题</button>
+    <button class="b-copy" id="bCopy">📋 复制文案</button>
+  </div>
+  <footer>飞盘社群运营工具 · 每日一问生成器</footer>
+</main>
+<div class="toast" id="toast">已复制 ✓</div>
+
+<script>
+const topics=[
+  {cat:"daily",tag:"日常",q:"你最近循环播放的一首歌是什么？为什么？",tip:"轻松热身，适合活动前群里先热场。"},
+  {cat:"daily",tag:"日常",q:"什么是你放松压力的「独家秘方」？",tip:"了解大家的充电方式，方便约后续放松局。"},
+  {cat:"daily",tag:"日常",q:"你最喜欢哪个季节的味道或声音？",tip:"感官类话题，容易引发共鸣和故事。"},
+  {cat:"daily",tag:"日常",q:"你手机相册里最近一张照片是什么？",tip:"可顺势让大家晒图，评论区很活跃。"},
+  {cat:"daily",tag:"日常",q:"你有什么「奇怪」但舒服的生活小习惯？",tip:"带反差感，最容易引发好奇和跟帖。"},
+  {cat:"daily",tag:"日常",q:"最近有什么新发现的好物或好视频推荐？",tip:"实用向，可沉淀成社群好物清单。"},
+  {cat:"fun",tag:"脑洞",q:"如果能听懂动物语言，你最想和哪种动物聊天？",tip:"破冰神器，新人第一场用它最稳。"},
+  {cat:"fun",tag:"脑洞",q:"有一种超能力但只能用于日常，你选什么？",tip:"脑洞越大越好玩，适合热身。"},
+  {cat:"fun",tag:"脑洞",q:"你最想拥有影视剧中哪个角色？",tip:"能看出对方审美和向往，话题延展性强。"},
+  {cat:"fun",tag:"脑洞",q:"明天突然交换身份，你最想体验谁的生活？",tip:"轻松又带点自我暴露，拉近距离。"},
+  {cat:"fun",tag:"脑洞",q:"最想获得哪项「无用」却有趣的技能？",tip:"反差类问题，评论区常有惊喜。"},
+  {cat:"fun",tag:"脑洞",q:"如果为我们的聊天起个名字，你会叫它什么？",tip:"适合做群名征集，顺手收集创意。"},
+  {cat:"memory",tag:"回忆",q:"你保留最久的童年物品是什么？",tip:"交心向，适合熟起来后的深度场。"},
+  {cat:"memory",tag:"回忆",q:"最近一次开怀大笑是因为什么？",tip:"自带情绪，容易带出好故事。"},
+  {cat:"memory",tag:"回忆",q:"你人生中的「转折点」时刻？",tip:"有分量，适合小范围深度聊。"},
+  {cat:"memory",tag:"回忆",q:"哪本书或电影改变了你的看法？",tip:"可引申出社群共读清单。"},
+  {cat:"memory",tag:"回忆",q:"你学会的第一道菜是什么？",tip:"生活感强，能自然聊到聚餐。"},
+  {cat:"memory",tag:"回忆",q:"你记忆中最深刻的生日是怎么过的？",tip:"情感类，适合交心局。"},
+  {cat:"value",tag:"价值",q:"你认为一个人最重要的品质是什么？",tip:"了解对方看重什么，破冰后的深聊。"},
+  {cat:"value",tag:"价值",q:"你如何看待「工作和生活的平衡」？",tip:"飞盘人多少有共鸣，易引发讨论。"},
+  {cat:"value",tag:"价值",q:"什么情况下你会打破自己的原则？",tip:"有深度，适合信任度高的小局。"},
+  {cat:"value",tag:"价值",q:"你心中「家」的感觉应该是什么样的？",tip:"情感向，适合熟人间。"},
+  {cat:"value",tag:"价值",q:"你相信「命中注定」还是「事在人为」？",tip:"观点碰撞类，讨论度高。"},
+  {cat:"value",tag:"价值",q:"如何看待「边界感」在关系中的重要性？",tip:"成熟向话题，适合深度局。"},
+  {cat:"future",tag:"未来",q:"如果有一年完全自由的假期，你会怎么规划？",tip:"愿景类，能挖出共同兴趣。"},
+  {cat:"future",tag:"未来",q:"你理想的生活环境是什么样子？",tip:"可引出同城/同城活动设想。"},
+  {cat:"future",tag:"未来",q:"有没有一项技能你一直想学却还没开始？",tip:"能匹配到社群里谁来教，促成约局。"},
+  {cat:"future",tag:"未来",q:"你希望未来我们一起培养什么共同爱好？",tip:"绑定行动，直接约下一次。"},
+  {cat:"future",tag:"未来",q:"如果可以选择，你想去哪个时代生活一年？",tip:"脑洞+愿景混合，轻松深聊。"},
+  {cat:"future",tag:"未来",q:"你想象中「完美的一天」是怎样的？",tip:"愿景收尾，适合做局末尾话题。"}
+];
+
+const colorMap={daily:"var(--teal)",fun:"var(--gold)",memory:"var(--purple)",value:"var(--blue)",future:"var(--orange)"};
+const softMap={daily:"var(--teal-soft)",fun:"var(--gold-soft)",memory:"var(--purple-soft)",value:"var(--blue-soft)",future:"var(--orange-soft)"};
+const emojiMap={daily:"☕️",fun:"🎲",memory:"📸",value:"💡",future:"🌅"};
+
+let curCat="all";
+const tag=document.getElementById('tag'),q=document.getElementById('q'),hint=document.getElementById('hint'),out=document.getElementById('out');
+let current=null;
+
+function draw(){
+  const pool=topics.filter(t=>curCat==='all'||t.cat===curCat);
+  current=pool[Math.floor(Math.random()*pool.length)];
+  tag.textContent=current.tag;tag.style.background=softMap[current.cat];tag.style.color=colorMap[current.cat];
+  q.textContent=current.q;hint.textContent=current.tip;
+  const em=emojiMap[current.cat];
+  out.textContent=
+`🥏 今日一问｜${current.tag} ${em}
+${current.q}
+
+👇 评论区聊聊你的答案～
+周三 20:00 / 周日 19:00 飞盘局，等你来盘！`;
+}
+
+document.getElementById('seg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#seg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');curCat=b.dataset.cat;draw();
+});
+
+document.getElementById('bNew').addEventListener('click',draw);
+
+const toast=document.getElementById('toast');
+document.getElementById('bCopy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(out.textContent);}
+  catch{const r=document.createRange();r.selectNode(out);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();}
+  toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1500);
+});
+
+draw();
+</script>
+</body>
+</html>
