@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>破冰话题卡 · Ice Breaker</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; transition: background .5s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ===== 主题：亮色=原版蓝(douglaswzs) / 暗色=黑底彩虹透光玻璃 ===== */
+  [data-theme="light"] body { background: #9fb5d7; }
+  [data-theme="dark"]  body { background: #06060a; }
+
+  /* ===== 开场动画 ===== */
+  .intro-screen {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    animation: fadeOut 1s ease forwards; animation-delay: 2.2s;
+  }
+  [data-theme="light"] .intro-screen { background: linear-gradient(135deg, #7595e9, #e3ffe7); }
+  [data-theme="dark"]  .intro-screen { background: #06060a; }
+  .intro-zh { font-size: 2.4em; font-weight: 800; color: #fff; letter-spacing: 4px; }
+  [data-theme="dark"] .intro-zh {
+    color: #fff;
+    background: linear-gradient(90deg, #ff59c2, #7c4dff, #36a2eb, #2ecc71, #fbc531);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .intro-en { font-size: 1.1em; color: #fff; opacity: .9; margin-top: 6px; letter-spacing: 2px; }
+  [data-theme="dark"] .intro-en { color: rgba(255,255,255,.7); }
+  @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+  /* ===== 容器 ===== */
+  .container { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 20px; }
+
+  /* ===== 顶栏控件 ===== */
+  .top-controls { position: absolute; top: 18px; right: 18px; display: flex; gap: 8px; z-index: 50; }
+  .theme-toggle {
+    padding: 9px 12px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 1em; font-weight: 600; color: #fff; background: #6e8efb;
+    box-shadow: 0 3px 10px rgba(110,142,251,.3); transition: background .3s, transform .15s;
+  }
+  .theme-toggle:hover { background: #a777e3; transform: translateY(-1px); }
+  [data-theme="dark"] .theme-toggle {
+    background: linear-gradient(135deg, #7c4dff, #36a2eb);
+    box-shadow: 0 3px 14px rgba(124,77,255,.45);
+  }
+  [data-theme="dark"] .theme-toggle:hover { filter: brightness(1.12); }
+
+  /* ===== 卡片（3D 翻转） ===== */
+  .card {
+    width: 92vw; max-width: 420px; height: 72vh; max-height: 720px;
+    perspective: 1000px; cursor: pointer;
+  }
+  .card-inner {
+    width: 100%; height: 100%; position: relative;
+    transition: transform .8s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; border-radius: 28px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 30px 24px; color: #fff; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  }
+  /* 亮色：原版蓝（与 douglaswzs demo 一致） */
+  [data-theme="light"] .card-front { background: linear-gradient(135deg, #7595e9, #e3ffe7); }
+  [data-theme="light"] .card-back  { background: linear-gradient(135deg, #f366f2, #cbdba2); transform: rotateY(180deg); }
+  /* 暗色：黑底 + 彩虹透光玻璃 */
+  [data-theme="dark"] .card-face {
+    border: 1.5px solid rgba(255,255,255,.16);
+    box-shadow: 0 0 55px rgba(124,77,255,.30), 0 0 110px rgba(54,162,235,.18);
+  }
+  [data-theme="dark"] .card-front {
+    background:
+      linear-gradient(135deg, rgba(255,89,194,.30), rgba(124,77,255,.28), rgba(54,162,235,.28), rgba(46,204,113,.26), rgba(251,197,49,.28)),
+      rgba(12,12,20,.62);
+  }
+  [data-theme="dark"] .card-back {
+    background:
+      linear-gradient(135deg, rgba(251,197,49,.28), rgba(46,204,113,.26), rgba(54,162,235,.28), rgba(124,77,255,.28), rgba(255,89,194,.30)),
+      rgba(12,12,20,.62);
+    transform: rotateY(180deg);
+  }
+
+  .title { font-size: 1.05em; font-weight: 700; opacity: .95; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ===== 9 宫格分类 ===== */
+  .categories-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin-top: 18px; flex-grow: 1; align-content: center;
+  }
+  .category-btn {
+    border: 2px solid rgba(255,255,255,.55); border-radius: 14px;
+    padding: 14px 6px; font-size: 1.05em; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #6e8efb, #a777e3); color: #fff;
+    transition: background .25s, transform .15s, border-color .25s, box-shadow .25s;
+    min-height: 64px; display: flex; align-items: center; justify-content: center;
+  }
+  .category-btn:hover { background: linear-gradient(135deg, #a777e3, #6e8efb); transform: translateY(-2px); }
+  [data-theme="dark"] .category-btn {
+    background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.22);
+  }
+  [data-theme="dark"] .category-btn:hover {
+    background: linear-gradient(135deg, rgba(255,89,194,.35), rgba(54,162,235,.35));
+    color: #fff; border-color: rgba(255,255,255,.5);
+    box-shadow: 0 0 22px rgba(124,77,255,.45);
+  }
+
+  /* ===== 卡片背面 ===== */
+  .card-back .category-name { font-size: 1.5em; font-weight: 800; margin-bottom: 14px; opacity: .95; }
+  .card-back .question-text {
+    font-size: 1.35em; line-height: 1.6; flex-grow: 1;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    white-space: pre-wrap; padding: 0 4px;
+  }
+  .back-hint { font-size: .8em; opacity: .8; }
+
+  /* ===== 设置弹窗 ===== */
+  .popup {
+    position: fixed; top: 70px; right: 18px; background: #fff; color: #333;
+    border-radius: 14px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    z-index: 1001; display: none; max-height: 72vh; overflow-y: auto; width: 260px;
+  }
+  [data-theme="dark"] .popup {
+    background: rgba(15,15,25,.82); color: #f3e7dd;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .popup h3 { margin: 4px 0 10px; font-size: 1em; }
+  .popup .theme-toggle { width: 100%; margin-top: 8px; }
+  .popup-content label { display: block; margin: 7px 0; font-size: .9em; cursor: pointer; }
+  .popup.show { display: block; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 14px 26px; border-radius: 12px;
+    opacity: 0; transition: opacity .3s, transform .3s; z-index: 9999;
+    font-size: .95em; pointer-events: none;
+  }
+  [data-theme="dark"] .toast {
+    background: rgba(20,20,30,.9); color: #fff;
+    box-shadow: 0 0 24px rgba(124,77,255,.35);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
+
+  .footer {
+    position: fixed; bottom: 0; left: 0; width: 100%; padding: 10px;
+    text-align: center; font-size: .85em; color: #6e8efb; z-index: 1000; pointer-events: none;
+  }
+  [data-theme="dark"] .footer { color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+  <div id="introScreen" class="intro-screen">
+    <div class="intro-zh">破冰话题卡</div>
+    <div class="intro-en">Ice Breaker Card</div>
+  </div>
+
+  <div class="container">
+    <div class="top-controls">
+      <button id="languageToggle" class="theme-toggle">中</button>
+      <button id="themeToggle" class="theme-toggle">🌙</button>
+      <button id="filterToggle" class="theme-toggle">☰</button>
+    </div>
+
+    <div class="card" id="iceBreakerCard">
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div class="title">选择一个分类，翻出一道题</div>
+          <div class="categories-grid" id="categoriesGrid"></div>
+        </div>
+        <div class="card-face card-back">
+          <div id="categoryName" class="category-name"></div>
+          <div id="questionText" class="question-text"></div>
+          <div class="back-hint">点卡片翻回 · 再选其他分类</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="categoryFilterPopup" class="popup">
+    <div class="popup-content">
+      <h3>设置</h3>
+      <button id="ttsToggle" class="theme-toggle">🔇 朗读</button>
+      <button id="soundToggle" class="theme-toggle">🔊 音效</button>
+      <br /><br />
+      <h3>模式</h3>
+      <button id="randomModeToggle" class="theme-toggle">🎲 随机：关</button>
+      <button id="resetQuestions" class="theme-toggle">♻️ 重置已抽</button>
+      <br /><br />
+      <h3>选择分类</h3>
+      <div id="categoryCheckboxes"></div>
+    </div>
+  </div>
+
+  <footer class="footer">破冰话题卡 · 点分类翻卡，聊起来</footer>
+  <div id="toast" class="toast"></div>
+
+  <script>__TOPICS__</script>
+  <script>
+  // ============ 常量与本地存储 ============
+  const LANGUAGE_KEY = "ib_lang", DEFAULT_LANGUAGE = "zh";
+  const SOUND_KEY = "ib_sound", DEFAULT_SOUND = "on";
+  const TTS_KEY = "ib_tts", DEFAULT_TTS = "mute";
+  const RANDOM_MODE_KEY = "ib_random";
+  const THEME_KEY = "ib_theme", DEFAULT_THEME = "light";
+  const FILTER_KEY = "ib_active";
+  const FLIP_BACK_DELAY = 480;
+
+  let currentLanguage = localStorage.getItem(LANGUAGE_KEY) || DEFAULT_LANGUAGE;
+  let soundOn = localStorage.getItem(SOUND_KEY) || DEFAULT_SOUND;
+  let ttsSetting = localStorage.getItem(TTS_KEY) || DEFAULT_TTS;
+  let isSpeaking = false;
+  let randomMode = localStorage.getItem(RANDOM_MODE_KEY) === "true";
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  let currentTheme = localStorage.getItem(THEME_KEY) || (prefersDark ? "dark" : "light");
+  // activeCategories 用英文名作为稳定标识
+  let activeCategories = JSON.parse(localStorage.getItem(FILTER_KEY)) || TOPICS.map(c => c.en);
+  let seenQuestions = JSON.parse(localStorage.getItem("ib_seen") || "{}");
+
+  // ============ DOM ============
+  const card = document.getElementById("iceBreakerCard");
+  const categoryName = document.getElementById("categoryName");
+  const questionText = document.getElementById("questionText");
+  const languageToggle = document.getElementById("languageToggle");
+  const soundToggle = document.getElementById("soundToggle");
+  const themeToggle = document.getElementById("themeToggle");
+  const ttsToggle = document.getElementById("ttsToggle");
+  const categoriesGrid = document.getElementById("categoriesGrid");
+  const resetQuestions = document.getElementById("resetQuestions");
+  const filterToggle = document.getElementById("filterToggle");
+  const filterPopup = document.getElementById("categoryFilterPopup");
+  const categoryCheckboxes = document.getElementById("categoryCheckboxes");
+  const randomModeToggle = document.getElementById("randomModeToggle");
+  const toast = document.getElementById("toast");
+
+  randomModeToggle.textContent = randomMode ? "🎲 随机：开" : "🎲 随机：关";
+
+  // ============ 文案循环 ============
+  const langCycle = { zh: "en", en: "zh" };
+  const langLabels = { zh: "中", en: "EN" };
+  const soundLabels = { on: "🔊 音效", off: "🔇 静音" };
+  const ttsCycle = { mute: "zh", zh: "mute" };
+  const ttsLabels = { mute: "🔇 朗读", zh: "🗣️ 中文" };
+  const themeLabels = { dark: "☀️", light: "🌙" };
+
+  // ============ 工具 ============
+  function catLabel(cat) { return currentLanguage === "en" ? cat.en : cat.name; }
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeToggle.textContent = themeLabels[t]; }
+  function showToast(msg) { toast.textContent = msg; toast.className = "toast show"; setTimeout(() => toast.className = "toast", 2400); }
+
+  let audioCtx;
+  function playFlip() {
+    if (soundOn !== "on") return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = "triangle";
+      o.frequency.setValueAtTime(430, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(170, audioCtx.currentTime + 0.18);
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      o.start(); o.stop(audioCtx.currentTime + 0.2);
+    } catch (e) {}
+  }
+
+  function speakText(text) {
+    if (ttsSetting === "mute" || !text) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.onstart = () => isSpeaking = true;
+      u.onend = u.onerror = () => isSpeaking = false;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ============ 抽题与翻转 ============
+  let lastCategoryEn = null;
+  let originalQuestion = null;
+
+  function getRandomQuestion(filter) {
+    const cats = TOPICS.filter(c => activeCategories.includes(c.en));
+    if (cats.length === 0) return null;
+    let selected;
+    if (filter === "random") {
+      selected = cats[Math.floor(Math.random() * cats.length)];
+    } else {
+      selected = cats.find(c => c.en === filter) || cats[Math.floor(Math.random() * cats.length)];
+    }
+    const key = selected.en;
+    seenQuestions[key] = seenQuestions[key] || [];
+    const total = selected.questions.length;
+    let pool = [];
+    for (let i = 0; i < total; i++) if (!seenQuestions[key].includes(i)) pool.push(i);
+    if (pool.length === 0) { seenQuestions[key] = []; pool = selected.questions.map((_, i) => i); }
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    seenQuestions[key].push(idx);
+    localStorage.setItem("ib_seen", JSON.stringify(seenQuestions));
+    return { category: selected, question: selected.questions[idx] };
+  }
+
+  function drawQuestion(filter) {
+    const r = getRandomQuestion(filter);
+    if (!r) return;
+    lastCategoryEn = r.category.en;
+    originalQuestion = r.question;
+    categoryName.textContent = catLabel(r.category);
+    questionText.textContent = r.question;
+  }
+
+  function flipForward() {
+    playFlip();
+    if (card.classList.contains("flipped")) card.classList.remove("flipped");
+    else card.classList.add("flipped");
+  }
+
+  function drawAndFlip(filter) {
+    const showNew = () => {
+      drawQuestion(filter);
+      flipForward();
+      if (card.classList.contains("flipped") && originalQuestion) speakText(originalQuestion);
+    };
+    if (card.classList.contains("flipped")) {
+      card.classList.remove("flipped");
+      setTimeout(showNew, FLIP_BACK_DELAY);
+    } else showNew();
+  }
+
+  // ============ 事件 ============
+  function setupEvents() {
+    languageToggle.addEventListener("click", () => {
+      currentLanguage = langCycle[currentLanguage] || "zh";
+      localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+      languageToggle.textContent = langLabels[currentLanguage];
+      populateButtons();
+      if (card.classList.contains("flipped") && lastCategoryEn) {
+        const c = TOPICS.find(x => x.en === lastCategoryEn);
+        if (c) categoryName.textContent = catLabel(c);
+      }
+    });
+    soundToggle.addEventListener("click", () => {
+      soundOn = soundOn === "on" ? "off" : "on";
+      localStorage.setItem(SOUND_KEY, soundOn);
+      soundToggle.textContent = soundLabels[soundOn];
+    });
+    themeToggle.addEventListener("click", () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      localStorage.setItem(THEME_KEY, currentTheme);
+      applyTheme(currentTheme);
+    });
+    ttsToggle.addEventListener("click", () => {
+      ttsSetting = ttsCycle[ttsSetting];
+      localStorage.setItem(TTS_KEY, ttsSetting);
+      ttsToggle.textContent = ttsLabels[ttsSetting];
+    });
+    resetQuestions.addEventListener("click", () => {
+      seenQuestions = {}; localStorage.removeItem("ib_seen");
+      populateCheckboxes(); showToast("✅ 已重置抽题记录");
+    });
+    randomModeToggle.addEventListener("click", () => {
+      randomMode = !randomMode;
+      localStorage.setItem(RANDOM_MODE_KEY, randomMode);
+      randomModeToggle.textContent = randomMode ? "🎲 随机：开" : "🎲 随机：关";
+      populateButtons();
+    });
+    filterToggle.addEventListener("click", () => {
+      filterPopup.classList.toggle("show");
+      populateCheckboxes();
+    });
+    document.addEventListener("click", (e) => {
+      if (!filterPopup.contains(e.target) && !filterToggle.contains(e.target)) filterPopup.classList.remove("show");
+    });
+    card.addEventListener("click", () => {
+      if (!lastCategoryEn) drawQuestion("random");
+      flipForward();
+      if (card.classList.contains("flipped") && originalQuestion) speakText(originalQuestion);
+    });
+  }
+
+  // ============ 渲染 ============
+  function populateButtons() {
+    categoriesGrid.innerHTML = "";
+    const add = (label, filter) => {
+      const b = document.createElement("button");
+      b.className = "category-btn"; b.textContent = label;
+      b.addEventListener("click", (e) => { e.stopPropagation(); drawAndFlip(filter); });
+      categoriesGrid.appendChild(b);
+    };
+    if (randomMode) { add("🎲 随机", "random"); return; }
+    TOPICS.forEach(c => { if (activeCategories.includes(c.en)) add(catLabel(c), c.en); });
+  }
+
+  function populateCheckboxes() {
+    categoryCheckboxes.innerHTML = "";
+    TOPICS.forEach(c => {
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = c.en; cb.checked = activeCategories.includes(c.en);
+      const lab = document.createElement("label");
+      lab.appendChild(cb);
+      const seen = (seenQuestions[c.en] || []).length;
+      lab.append(` ${catLabel(c)} (${seen}/${c.questions.length})`);
+      categoryCheckboxes.appendChild(lab);
+    });
+  }
+
+  // ============ 初始化 ============
+  window.addEventListener("DOMContentLoaded", () => {
+    const intro = document.getElementById("introScreen");
+    setTimeout(() => { if (intro) intro.remove(); }, 2000);
+    languageToggle.textContent = langLabels[currentLanguage];
+    soundToggle.textContent = soundLabels[soundOn];
+    ttsToggle.textContent = ttsLabels[ttsSetting];
+    applyTheme(currentTheme);
+    populateButtons();
+    setupEvents();
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>破冰话题卡 · Ice Breaker</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; transition: background .5s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ===== 主题：亮色=原版蓝(douglaswzs) / 暗色=黑底彩虹透光玻璃 ===== */
+  [data-theme="light"] body { background: #9fb5d7; }
+  [data-theme="dark"]  body { background: #06060a; }
+
+  /* ===== 开场动画 ===== */
+  .intro-screen {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    animation: fadeOut 1s ease forwards; animation-delay: 2.2s;
+  }
+  [data-theme="light"] .intro-screen { background: linear-gradient(135deg, #7595e9, #e3ffe7); }
+  [data-theme="dark"]  .intro-screen { background: #06060a; }
+  .intro-zh { font-size: 2.4em; font-weight: 800; color: #fff; letter-spacing: 4px; }
+  [data-theme="dark"] .intro-zh {
+    color: #fff;
+    background: linear-gradient(90deg, #ff59c2, #7c4dff, #36a2eb, #2ecc71, #fbc531);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .intro-en { font-size: 1.1em; color: #fff; opacity: .9; margin-top: 6px; letter-spacing: 2px; }
+  [data-theme="dark"] .intro-en { color: rgba(255,255,255,.7); }
+  @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+  /* ===== 容器 ===== */
+  .container { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 20px; }
+
+  /* ===== 顶栏控件 ===== */
+  .top-controls { position: absolute; top: 18px; right: 18px; display: flex; gap: 8px; z-index: 50; }
+  .theme-toggle {
+    padding: 9px 12px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 1em; font-weight: 600; color: #fff; background: #6e8efb;
+    box-shadow: 0 3px 10px rgba(110,142,251,.3); transition: background .3s, transform .15s;
+  }
+  .theme-toggle:hover { background: #a777e3; transform: translateY(-1px); }
+  [data-theme="dark"] .theme-toggle {
+    background: linear-gradient(135deg, #7c4dff, #36a2eb);
+    box-shadow: 0 3px 14px rgba(124,77,255,.45);
+  }
+  [data-theme="dark"] .theme-toggle:hover { filter: brightness(1.12); }
+
+  /* ===== 卡片（3D 翻转） ===== */
+  .card {
+    width: 92vw; max-width: 420px; height: 72vh; max-height: 720px;
+    perspective: 1000px; cursor: pointer;
+  }
+  .card-inner {
+    width: 100%; height: 100%; position: relative;
+    transition: transform .8s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; border-radius: 28px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 30px 24px; color: #fff; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  }
+  /* 亮色：原版蓝（与 douglaswzs demo 一致） */
+  [data-theme="light"] .card-front { background: linear-gradient(135deg, #7595e9, #e3ffe7); }
+  [data-theme="light"] .card-back  { background: linear-gradient(135deg, #f366f2, #cbdba2); transform: rotateY(180deg); }
+  /* 暗色：黑底 + 彩虹透光玻璃 */
+  [data-theme="dark"] .card-face {
+    border: 1.5px solid rgba(255,255,255,.16);
+    box-shadow: 0 0 55px rgba(124,77,255,.30), 0 0 110px rgba(54,162,235,.18);
+  }
+  [data-theme="dark"] .card-front {
+    background:
+      linear-gradient(135deg, rgba(255,89,194,.30), rgba(124,77,255,.28), rgba(54,162,235,.28), rgba(46,204,113,.26), rgba(251,197,49,.28)),
+      rgba(12,12,20,.62);
+  }
+  [data-theme="dark"] .card-back {
+    background:
+      linear-gradient(135deg, rgba(251,197,49,.28), rgba(46,204,113,.26), rgba(54,162,235,.28), rgba(124,77,255,.28), rgba(255,89,194,.30)),
+      rgba(12,12,20,.62);
+    transform: rotateY(180deg);
+  }
+
+  .title { font-size: 1.05em; font-weight: 700; opacity: .95; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ===== 9 宫格分类 ===== */
+  .categories-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin-top: 18px; flex-grow: 1; align-content: center;
+  }
+  .category-btn {
+    border: 2px solid rgba(255,255,255,.55); border-radius: 14px;
+    padding: 14px 6px; font-size: 1.05em; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #6e8efb, #a777e3); color: #fff;
+    transition: background .25s, transform .15s, border-color .25s, box-shadow .25s;
+    min-height: 64px; display: flex; align-items: center; justify-content: center;
+  }
+  .category-btn:hover { background: linear-gradient(135deg, #a777e3, #6e8efb); transform: translateY(-2px); }
+  [data-theme="dark"] .category-btn {
+    background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.22);
+  }
+  [data-theme="dark"] .category-btn:hover {
+    background: linear-gradient(135deg, rgba(255,89,194,.35), rgba(54,162,235,.35));
+    color: #fff; border-color: rgba(255,255,255,.5);
+    box-shadow: 0 0 22px rgba(124,77,255,.45);
+  }
+
+  /* ===== 卡片背面 ===== */
+  .card-back .category-name { font-size: 1.5em; font-weight: 800; margin-bottom: 14px; opacity: .95; }
+  .card-back .question-text {
+    font-size: 1.35em; line-height: 1.6; flex-grow: 1;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    white-space: pre-wrap; padding: 0 4px;
+  }
+  .back-hint { font-size: .8em; opacity: .8; }
+
+  /* ===== 设置弹窗 ===== */
+  .popup {
+    position: fixed; top: 70px; right: 18px; background: #fff; color: #333;
+    border-radius: 14px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    z-index: 1001; display: none; max-height: 72vh; overflow-y: auto; width: 260px;
+  }
+  [data-theme="dark"] .popup {
+    background: rgba(15,15,25,.82); color: #f3e7dd;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .popup h3 { margin: 4px 0 10px; font-size: 1em; }
+  .popup .theme-toggle { width: 100%; margin-top: 8px; }
+  .popup-content label { display: block; margin: 7px 0; font-size: .9em; cursor: pointer; }
+  .popup.show { display: block; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 14px 26px; border-radius: 12px;
+    opacity: 0; transition: opacity .3s, transform .3s; z-index: 9999;
+    font-size: .95em; pointer-events: none;
+  }
+  [data-theme="dark"] .toast {
+    background: rgba(20,20,30,.9); color: #fff;
+    box-shadow: 0 0 24px rgba(124,77,255,.35);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
+
+  .footer {
+    position: fixed; bottom: 0; left: 0; width: 100%; padding: 10px;
+    text-align: center; font-size: .85em; color: #6e8efb; z-index: 1000; pointer-events: none;
+  }
+  [data-theme="dark"] .footer { color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+  <div id="introScreen" class="intro-screen">
+    <div class="intro-zh">破冰话题卡</div>
+    <div class="intro-en">Ice Breaker Card</div>
+  </div>
+
+  <div class="container">
+    <div class="top-controls">
+      <button id="languageToggle" class="theme-toggle">中</button>
+      <button id="themeToggle" class="theme-toggle">🌙</button>
+      <button id="filterToggle" class="theme-toggle">☰</button>
+    </div>
+
+    <div class="card" id="iceBreakerCard">
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div class="title">选择一个分类，翻出一道题</div>
+          <div class="categories-grid" id="categoriesGrid"></div>
+        </div>
+        <div class="card-face card-back">
+          <div id="categoryName" class="category-name"></div>
+          <div id="questionText" class="question-text"></div>
+          <div class="back-hint">点卡片翻回 · 再选其他分类</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="categoryFilterPopup" class="popup">
+    <div class="popup-content">
+      <h3>设置</h3>
+      <button id="ttsToggle" class="theme-toggle">🔇 朗读</button>
+      <button id="soundToggle" class="theme-toggle">🔊 音效</button>
+      <br /><br />
+      <h3>模式</h3>
+      <button id="randomModeToggle" class="theme-toggle">🎲 随机：关</button>
+      <button id="resetQuestions" class="theme-toggle">♻️ 重置已抽</button>
+      <br /><br />
+      <h3>选择分类</h3>
+      <div id="categoryCheckboxes"></div>
+    </div>
+  </div>
+
+  <footer class="footer">破冰话题卡 · 点分类翻卡，聊起来</footer>
+  <div id="toast" class="toast"></div>
+
+  <script>// 9 类破冰题库（douglaswzs 9 类 + 用户原截图 24 题，已去重）
+window.TOPICS = [{"key":"know","name":"认识你","en":"Get to Know You","questions":["你最喜欢如何度过周末?","你在哪儿长大?","你的人生目标清单上有什么?","你有什么隐藏的才华吗?","你一直想尝试的爱好是什么?","你最喜欢哪种类型的音乐?","你喜欢早晨还是晚上?","你梦想的工作是什么?","你是内向还是外向的人?","你最喜欢的一餐是哪一餐?","如果可以住在任何地方，你会选择哪里?","你最喜欢哪个季节，为什么?","你喜欢咖啡还是茶?","你喜欢什么类型的电影?","关于你有什么有趣的事情?","你的第一份工作是什么?","你喜欢动物吗? 你有宠物吗?","你最喜欢的童年回忆是什么?","你最喜欢的安慰食物是什么?","你喜欢做饭吗? 你的拿手菜是什么?","别人发现你哪件事会感到惊讶?","你保留最久的童年物品是什么？","最近一次开怀大笑是因为什么？","你人生中的\"转折点\"时刻？","哪本书或电影改变了你的看法？","你学会的第一道菜是什么？","你记忆中最深刻的生日是怎么过的？","你最近循环播放的一首歌是什么？为什么？","什么是你放松压力时的\"独家秘方\"？","你最喜欢哪个季节的味道或声音？","你手机相册里最近一张照片是什么？","你有什么\"奇怪\"但舒服的生活小习惯？","最近有什么新发现的好物或好视频推荐？"]},{"key":"fun","name":"轻松有趣","en":"Fun & Light","questions":["如果你现在可以去任何地方，你会去哪里?","你最喜欢的冰淇淋口味是什么?","狗还是猫?","如果你有超能力，你希望是什么?","你最喜欢的卡拉OK歌曲是什么?","如果你能拥有一种超能力，那会是什么?","你最常唱的卡拉OK歌曲是什么?","如果你是一种甜点，你会是什么?","你吃过最奇怪的食物是什么?","如果动物会说话，哪种动物最傲娇?","你偷偷喜欢看的电视剧或电影是什么?","如果你能变成一个虚构角色，你会是谁?","你觉得你的灵魂动物是什么?","你更想穿越到过去还是未来?","你最常跳的舞步是什么?","如果你只能吃一种食物，那会是什么?","你小时候相信过最搞笑的一件事是什么?","你最常用的表情符号是什么?","你宁愿和一只马一样大的鸭子打架，还是和一百只鸭子大小的马打架?","如果你每次进房间时都会有主题曲，那会是什么?","你偷偷喜欢的时尚潮流是什么?","如果你的人生是一部电影，它会是什么类型?","你旅行中有没有遇到过搞笑或尴尬的时刻?","你剪过最糟糕的发型是什么样的?","如果有机会你会去太空吗?","如果你是一个卡通人物，你会是谁?","你最喜欢的冷笑话或双关语是什么?","你希望自己拥有什么才艺?","你最喜欢的小吃组合是什么?","如果要给自己取个搞笑的外号，你会取什么?","如果能听懂动物语言，你最想和哪种动物聊天？","如果有一种超能力，但只能用于日常生活，你选什么？","你最想拥有影视剧中哪个角色？","如果明天突然交换身份，你最想体验谁的生活？","你最想获得哪项\"无用\"却有趣的技能？","如果为我们的聊天起个名字，你会叫它什么？"]},{"key":"deep","name":"发人深思","en":"Thought-Provoking","questions":["如果你可以和任何历史人物共进晚餐，你会选择谁?","成功对你来说意味着什么?","如果时间和金钱不是问题，你每天会做什么?","有什么书籍或电影改变了你的观点?","你如何应对失败?","如果你能改变世界上的一件事，那会是什么?","你认为你的人生目的是什么?","被喜欢和被尊重哪个更重要?","你在友谊中最看重什么?","如果你能知道一个问题的绝对真相，你会问什么?","幸福在你眼中是什么样的?","你相信一切都有原因吗?","有什么事是你以前相信但现在不再相信的?","你希望留下怎样的遗产或影响?","你什么时候感到最平静?","你如何定义爱?","你有什么信念是别人不一定同意的?","你认为人真的可以改变吗?","你经历过的最难忘的一课是什么?","关于自己，你还有什么在努力理解的?","关于未来，最让你害怕的是什么?","你相信人性本善还是本恶?","失败在你的人生中扮演什么角色?","你相信命运或宿命吗?","你希望成为什么样的人?","如果时间和金钱都不是问题，你会做什么?","你希望更多人能理解的一件事是什么?","自由对你来说意味着什么?","你希望别人如何记住你?","你认为一个人最重要的品质是什么？","你如何看待\"工作和生活的平衡\"？","什么情况下你会打破自己的原则？","你心中\"家\"的感觉应该是什么样的？","你相信\"命中注定\"还是\"事在人为\"？","如何看待\"边界感\"在关系中的重要性？"]},{"key":"belief","name":"信仰","en":"Beliefs","questions":["对你来说，什么价值观最为重要?","你相信一切事情都有其原因吗?","信仰/灵性在你生活中的角色是什么?","是善良更重要，还是诚实更重要?","你认为人是可以改变的吗?","你相信命运还是自由意志?","有什么信念影响着你每天的生活?","你相信一切皆有因果吗?","你的信念随着时间有过怎样的变化?","你认为可以完全理解一个信仰不同的人吗?","你认为人生的意义是什么?","你相信人性本善吗?","信仰在你生活中扮演什么角色?","你有没有哪次信念被突然挑战或改变了?","你相信我们在某种程度上是相互连接的吗?","有什么是你永远不会妥协的?","真理总是非黑即白吗?","你如何判断对错?","你相信死后有生命吗?","信念完全不同的人还能成为亲密朋友吗?","哪些价值观引导你做决定?","你认为信念应该经常被质疑吗?","你有没有因为与某人交谈而改变过信念?","不知道所有答案也可以吗?","哪种信念让你感到最安宁?","你觉得信念更多是选择还是经历的结果?","有没有你欣赏但自己不认同的信念?","坚定的信念会妨碍理解他人吗?","你相信宽恕永远是可能的吗?","你希望自己永远不会改变的信念是什么?"]},{"key":"funny","name":"搞笑","en":"Funny","questions":["你吃过最奇怪的东西是什么?","如果动物能说话，哪种动物最无礼?","你知道的最荒谬的事实是什么?","如果你是一个蔬菜，你会是什么，为什么?","发生过的最尴尬的事情是什么?","你小时候相信过最荒唐的事是什么?","如果动物会说话，哪种最没礼貌?","你在派对上最常用的舞步是什么?","如果你是蔬菜，你会是哪种?","你有没有在不该笑的时候笑出来过?","如果你的宠物能发短信给你，它会说什么?","最糟糕的惊喜派对主题是什么?","你最尴尬的穿搭经历是什么?","如果你只能用电影台词说话，你会选哪部电影?","你有没有出过穿衣方面的糗事?","如果你是个鬼，你会怎么吓人?","没人看见时你会做的最奇怪的事是什么?","如果你必须生活在一部情景喜剧中，你会选哪一部?","你最糟糕的做饭经历是什么?","你有没有把陌生人错认成熟人过?","如果你的人生是一张表情包，那会是哪一张?","你最近养成了什么搞笑的习惯?","你做起来肯定很糟糕的职业是什么?","如果你的笑声有音效，会是什么声音?","你有没有发错短信给别人过?","如果你进门时有主题曲，那会是哪首?","如果你的大脑有加载画面，会显示什么?","你因为什么最傻的理由哭过?","你有没有试图耍帅但失败了?"]},{"key":"choice","name":"轻松抉择","en":"Would You Rather","questions":["你宁愿总是迟到10分钟，还是早到20分钟？","你更想会说所有语言，还是能与动物交谈？","你宁愿一个月不玩手机，还是一年不吃甜食？","你宁愿拥有飞行能力还是隐身能力？","你宁愿永远不生病，还是永远不疲倦？","你愿意飞行还是隐身?","你愿意一周不用手机还是一个月不吃甜点?","你愿意总是迟到10分钟还是早到30分钟?","你愿意永远不睡觉还是永远不吃饭?","你愿意超级强壮还是超级聪明?","你愿意人生有倒带按钮还是暂停按钮?","你愿意说话时总要唱歌还是走路时总要跳舞?","你愿意住在太空还是海底?","你愿意打一只马一样大的鸭子还是一百只鸭子大小的马?","你愿意总是觉得热还是总是觉得冷?","你愿意出名还是有钱?","你愿意拥有时光机还是瞬间移动装置?","你愿意会说所有语言还是能和动物交流?","你愿意中彩票还是找到梦想的工作?","你愿意永远不用洗衣服还是不用洗碗?","你愿意没有音乐还是没有电影?","你愿意顺着年龄变老还是逆着年龄变年轻?","你愿意只能悄悄说话还是只能大声喊?","你愿意忘记自己的生日还是别人的生日?","你愿意探索深海还是外太空?","你愿意堵在路上还是卡在无聊的会议里?","你愿意总知道几点还是总知道别人想什么?","你愿意永远活着还是活30年但过理想生活?","你愿意掌控火还是掌控水?","你愿意每天醒来有一个新超能力，还是永远只有一个固定的?"]},{"key":"growth","name":"自我成长","en":"Personal Growth","questions":["你正在努力改变或养成的习惯是什么？","你克服过的恐惧是什么？","你最近做过的让自己感到骄傲的事情是什么？","对你来说，个人成功是什么样子？","是什么帮助你保持专注或动力？","你一直想学的一项技能是什么？","到目前为止你学到的最重要的教训是什么？","你通常如何应对失败？","是什么激励你不断成长？","你会设定个人目标吗？如果会，是哪种？","哪一个习惯对你的人生影响最大？","谁激励你成为更好的人？","你通常如何走出舒适区？","哪本书或播客改变了你的看法？","你克服了什么困难让你感到骄傲？","你是如何保持自律的？","成功对你来说意味着什么？","你克服了哪一个恐惧？","你如何衡量自己的成长？","你相信人真的可以改变吗？","你最近尝试了什么新东西？","是什么帮助你专注于目标？","你想成为一个怎样的人？","你曾经有过导师吗？你学到了什么？","你是如何从挫折中恢复的？","你会定期反思吗？如果会，是怎么做的？","你现在正在努力改进的是什么？","你接下来最想在哪方面成长？","哪一句话激励了你？","对你来说，个人成长是什么样子的？","在过去一年里你有哪些变化？"]},{"key":"career","name":"职业发展","en":"Career","questions":["是什么激发了你选择现在的职业？","你从工作中学到的最宝贵的一课是什么？","如果可以立刻换职业，你会尝试什么？","你如何应对工作中的压力或倦怠？","你现在正在努力实现的职业目标是什么？","你的第一份工作是什么？","你现在的工作中最喜欢什么？","如果你明天可以换职业，你会选择什么？","你收到过的最好的职业建议是什么？","你目前正在提升的一项职业技能是什么？","你理想的工作是什么？","你曾经有过导师吗？你从他们那里学到了什么？","你工作中最有挑战性的部分是什么？","你如何应对工作的压力？","你喜欢独立工作还是团队合作？","你有没有做过非常讨厌的工作？","你职业生涯中最有成就感的时刻是什么？","你想探索哪个行业？","工作与生活的平衡对你来说意味着什么？","你觉得十年后自己还会做现在的工作吗？","你从哪一个职业错误中学到了东西？","你希望别人更了解你工作的哪一点？","你目前最大的职业目标是什么？","你有没有在职业生涯中冒过大风险？","你如何在工作中保持动力？","你有没有过副业？","你欣赏什么样的领导者？","你如何定义自己的职业成功？","如果可以实习，你最想去哪家公司？","你听说过最奇怪的工作是什么？"]},{"key":"love","name":"恋爱婚姻","en":"Dating & Marriage","questions":["你理想中的伴侣关系是什么样的？","你将来想要孩子吗？","你认为长期伴侣最重要的品质是什么？","你在感情中通常如何处理矛盾？","家庭在你生活中扮演什么角色？","婚姻对你来说意味着什么？","你想象中的五年后生活是什么样的？","你在感情中有哪些无法妥协的底线？","你认为爱情是日久生情还是一见钟情？","你的爱情语言是什么？","你通常如何表达爱意？","你能接受将来与父母同住吗？","你最欣赏伴侣的哪些特质？","你如何平衡事业与个人生活？","你觉得自己会是怎样的父母？","你心目中完美的第一次约会是怎样的？","伴侣做什么事会让你感受到真正的爱？","你认为感情中经济稳定有多重要？","浪漫在你的生活中扮演什么角色？","你如何表达对一段关系的承诺？","你更喜欢盛大的婚礼，还是小而温馨的仪式？","你认为婚姻长久的关键是什么？","你的父母为你树立了怎样的感情榜样？","你如何平衡独立性与亲密感？","你从过往的经历中学到了哪些关于爱的事情？"]}];</script>
+  <script>
+  // ============ 常量与本地存储 ============
+  const LANGUAGE_KEY = "ib_lang", DEFAULT_LANGUAGE = "zh";
+  const SOUND_KEY = "ib_sound", DEFAULT_SOUND = "on";
+  const TTS_KEY = "ib_tts", DEFAULT_TTS = "mute";
+  const RANDOM_MODE_KEY = "ib_random";
+  const THEME_KEY = "ib_theme", DEFAULT_THEME = "light";
+  const FILTER_KEY = "ib_active";
+  const FLIP_BACK_DELAY = 480;
+
+  let currentLanguage = localStorage.getItem(LANGUAGE_KEY) || DEFAULT_LANGUAGE;
+  let soundOn = localStorage.getItem(SOUND_KEY) || DEFAULT_SOUND;
+  let ttsSetting = localStorage.getItem(TTS_KEY) || DEFAULT_TTS;
+  let isSpeaking = false;
+  let randomMode = localStorage.getItem(RANDOM_MODE_KEY) === "true";
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  let currentTheme = localStorage.getItem(THEME_KEY) || (prefersDark ? "dark" : "light");
+  // activeCategories 用英文名作为稳定标识
+  let activeCategories = JSON.parse(localStorage.getItem(FILTER_KEY)) || TOPICS.map(c => c.en);
+  let seenQuestions = JSON.parse(localStorage.getItem("ib_seen") || "{}");
+
+  // ============ DOM ============
+  const card = document.getElementById("iceBreakerCard");
+  const categoryName = document.getElementById("categoryName");
+  const questionText = document.getElementById("questionText");
+  const languageToggle = document.getElementById("languageToggle");
+  const soundToggle = document.getElementById("soundToggle");
+  const themeToggle = document.getElementById("themeToggle");
+  const ttsToggle = document.getElementById("ttsToggle");
+  const categoriesGrid = document.getElementById("categoriesGrid");
+  const resetQuestions = document.getElementById("resetQuestions");
+  const filterToggle = document.getElementById("filterToggle");
+  const filterPopup = document.getElementById("categoryFilterPopup");
+  const categoryCheckboxes = document.getElementById("categoryCheckboxes");
+  const randomModeToggle = document.getElementById("randomModeToggle");
+  const toast = document.getElementById("toast");
+
+  randomModeToggle.textContent = randomMode ? "🎲 随机：开" : "🎲 随机：关";
+
+  // ============ 文案循环 ============
+  const langCycle = { zh: "en", en: "zh" };
+  const langLabels = { zh: "中", en: "EN" };
+  const soundLabels = { on: "🔊 音效", off: "🔇 静音" };
+  const ttsCycle = { mute: "zh", zh: "mute" };
+  const ttsLabels = { mute: "🔇 朗读", zh: "🗣️ 中文" };
+  const themeLabels = { dark: "☀️", light: "🌙" };
+
+  // ============ 工具 ============
+  function catLabel(cat) { return currentLanguage === "en" ? cat.en : cat.name; }
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeToggle.textContent = themeLabels[t]; }
+  function showToast(msg) { toast.textContent = msg; toast.className = "toast show"; setTimeout(() => toast.className = "toast", 2400); }
+
+  let audioCtx;
+  function playFlip() {
+    if (soundOn !== "on") return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = "triangle";
+      o.frequency.setValueAtTime(430, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(170, audioCtx.currentTime + 0.18);
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      o.start(); o.stop(audioCtx.currentTime + 0.2);
+    } catch (e) {}
+  }
+
+  function speakText(text) {
+    if (ttsSetting === "mute" || !text) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.onstart = () => isSpeaking = true;
+      u.onend = u.onerror = () => isSpeaking = false;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ============ 抽题与翻转 ============
+  let lastCategoryEn = null;
+  let originalQuestion = null;
+
+  function getRandomQuestion(filter) {
+    const cats = TOPICS.filter(c => activeCategories.includes(c.en));
+    if (cats.length === 0) return null;
+    let selected;
+    if (filter === "random") {
+      selected = cats[Math.floor(Math.random() * cats.length)];
+    } else {
+      selected = cats.find(c => c.en === filter) || cats[Math.floor(Math.random() * cats.length)];
+    }
+    const key = selected.en;
+    seenQuestions[key] = seenQuestions[key] || [];
+    const total = selected.questions.length;
+    let pool = [];
+    for (let i = 0; i < total; i++) if (!seenQuestions[key].includes(i)) pool.push(i);
+    if (pool.length === 0) { seenQuestions[key] = []; pool = selected.questions.map((_, i) => i); }
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    seenQuestions[key].push(idx);
+    localStorage.setItem("ib_seen", JSON.stringify(seenQuestions));
+    return { category: selected, question: selected.questions[idx] };
+  }
+
+  function drawQuestion(filter) {
+    const r = getRandomQuestion(filter);
+    if (!r) return;
+    lastCategoryEn = r.category.en;
+    originalQuestion = r.question;
+    categoryName.textContent = catLabel(r.category);
+    questionText.textContent = r.question;
+  }
+
+  function flipForward() {
+    playFlip();
+    if (card.classList.contains("flipped")) card.classList.remove("flipped");
+    else card.classList.add("flipped");
+  }
+
+  function drawAndFlip(filter) {
+    const showNew = () => {
+      drawQuestion(filter);
+      flipForward();
+      if (card.classList.contains("flipped") && originalQuestion) speakText(originalQuestion);
+    };
+    if (card.classList.contains("flipped")) {
+      card.classList.remove("flipped");
+      setTimeout(showNew, FLIP_BACK_DELAY);
+    } else showNew();
+  }
+
+  // ============ 事件 ============
+  function setupEvents() {
+    languageToggle.addEventListener("click", () => {
+      currentLanguage = langCycle[currentLanguage] || "zh";
+      localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+      languageToggle.textContent = langLabels[currentLanguage];
+      populateButtons();
+      if (card.classList.contains("flipped") && lastCategoryEn) {
+        const c = TOPICS.find(x => x.en === lastCategoryEn);
+        if (c) categoryName.textContent = catLabel(c);
+      }
+    });
+    soundToggle.addEventListener("click", () => {
+      soundOn = soundOn === "on" ? "off" : "on";
+      localStorage.setItem(SOUND_KEY, soundOn);
+      soundToggle.textContent = soundLabels[soundOn];
+    });
+    themeToggle.addEventListener("click", () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      localStorage.setItem(THEME_KEY, currentTheme);
+      applyTheme(currentTheme);
+    });
+    ttsToggle.addEventListener("click", () => {
+      ttsSetting = ttsCycle[ttsSetting];
+      localStorage.setItem(TTS_KEY, ttsSetting);
+      ttsToggle.textContent = ttsLabels[ttsSetting];
+    });
+    resetQuestions.addEventListener("click", () => {
+      seenQuestions = {}; localStorage.removeItem("ib_seen");
+      populateCheckboxes(); showToast("✅ 已重置抽题记录");
+    });
+    randomModeToggle.addEventListener("click", () => {
+      randomMode = !randomMode;
+      localStorage.setItem(RANDOM_MODE_KEY, randomMode);
+      randomModeToggle.textContent = randomMode ? "🎲 随机：开" : "🎲 随机：关";
+      populateButtons();
+    });
+    filterToggle.addEventListener("click", () => {
+      filterPopup.classList.toggle("show");
+      populateCheckboxes();
+    });
+    document.addEventListener("click", (e) => {
+      if (!filterPopup.contains(e.target) && !filterToggle.contains(e.target)) filterPopup.classList.remove("show");
+    });
+    card.addEventListener("click", () => {
+      if (!lastCategoryEn) drawQuestion("random");
+      flipForward();
+      if (card.classList.contains("flipped") && originalQuestion) speakText(originalQuestion);
+    });
+  }
+
+  // ============ 渲染 ============
+  function populateButtons() {
+    categoriesGrid.innerHTML = "";
+    const add = (label, filter) => {
+      const b = document.createElement("button");
+      b.className = "category-btn"; b.textContent = label;
+      b.addEventListener("click", (e) => { e.stopPropagation(); drawAndFlip(filter); });
+      categoriesGrid.appendChild(b);
+    };
+    if (randomMode) { add("🎲 随机", "random"); return; }
+    TOPICS.forEach(c => { if (activeCategories.includes(c.en)) add(catLabel(c), c.en); });
+  }
+
+  function populateCheckboxes() {
+    categoryCheckboxes.innerHTML = "";
+    TOPICS.forEach(c => {
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = c.en; cb.checked = activeCategories.includes(c.en);
+      const lab = document.createElement("label");
+      lab.appendChild(cb);
+      const seen = (seenQuestions[c.en] || []).length;
+      lab.append(` ${catLabel(c)} (${seen}/${c.questions.length})`);
+      categoryCheckboxes.appendChild(lab);
+    });
+  }
+
+  // ============ 初始化 ============
+  window.addEventListener("DOMContentLoaded", () => {
+    const intro = document.getElementById("introScreen");
+    setTimeout(() => { if (intro) intro.remove(); }, 2000);
+    languageToggle.textContent = langLabels[currentLanguage];
+    soundToggle.textContent = soundLabels[soundOn];
+    ttsToggle.textContent = ttsLabels[ttsSetting];
+    applyTheme(currentTheme);
+    populateButtons();
+    setupEvents();
+  });
+  </script>
+</body>
+</html>

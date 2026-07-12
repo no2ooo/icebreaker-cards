@@ -1,0 +1,11 @@
+# 备份与原始素材（不上传）
+backup/
+src/
+Clipboard_Screenshot.png
+
+# 脚本/工具类
+*.py
+
+# 系统
+.DS_Store
+node_modules/
